@@ -134,7 +134,7 @@ describe('Iconify Frontend Integration', () => {
   })
 
   it("rejects stringified Blob representations and safely ignores them", () => {
-    const rawBlobString = "[object Blob]"
+    const rawBlobString: string = "[object Blob]"
     const isBlob = rawBlobString === "[object Blob]" || rawBlobString.startsWith("[object")
     expect(isBlob).toBe(true)
 
@@ -146,13 +146,15 @@ describe('Iconify Frontend Integration', () => {
   it("safely generates SVG download data URI or Blob URL parameters", () => {
     const prefix = "lucide"
     const name = "heart"
-    const color = "#ff0000"
+    const color: string = "#ff0000"
     const size = 32
 
     const params = new URLSearchParams({ download: "true" })
     if (color && color !== "currentColor") params.append("color", color)
     if (size) params.append("size", String(size))
 
+    expect(prefix).toBe("lucide")
+    expect(name).toBe("heart")
     expect(params.get("download")).toBe("true")
     expect(params.get("color")).toBe("#ff0000")
     expect(params.get("size")).toBe("32")

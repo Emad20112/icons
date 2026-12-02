@@ -185,7 +185,7 @@ const handleGlobalKeyDown = (e: KeyboardEvent) => {
 
 const route = useRoute()
 
-onMounted(() => {
+onMounted(async () => {
   window.addEventListener('keydown', handleGlobalKeyDown)
 
   // 1. Check if an SVG was sent from Catalog or Vectorizer
@@ -202,7 +202,31 @@ onMounted(() => {
     }
   }
 
-  // 2. Try loading previous autosaved local session if exists
+  // 2. Check if opened directly from Iconify detail modal via ?icon=prefix:name
+  const rawIconParam = typeof route.query.icon === 'string' ? route.query.icon.trim() : ''
+  const iconMatch = rawIconParam.match(/^([a-z0-9][a-z0-9-]{0,31}):([a-z0-9][a-z0-9-_]{0,63})$/i)
+  if (iconMatch) {
+    const prefix = iconMatch[1].toLowerCase()
+    const name = iconMatch[2].toLowerCase()
+    try {
+      const svgUrl = `/api/v1/iconify/${prefix}/${name}/svg`
+      const res = await $fetch<any>(svgUrl, { responseType: 'text' })
+      let svgText = typeof res === 'string' ? res : String(res || '')
+      if (!svgText.includes('<svg')) {
+        const direct = await fetch(svgUrl)
+        svgText = await direct.text()
+      }
+      if (svgText.includes('<svg')) {
+        importSvg(svgText, `${prefix}:${name}`)
+        showNotification(t('editor.importedSuccess'))
+        return
+      }
+    } catch (err) {
+      console.warn('[IconEditor] Failed to load Iconify icon from query param:', err)
+    }
+  }
+
+  // 3. Try loading previous autosaved local session if exists
   loadFromLocalStorage()
 })
 

@@ -46,7 +46,8 @@ async function loadAssetData(id: string) {
       }
     }
   } catch (err: any) {
-    errorMessage.value = err.statusMessage || err.message || t('assetDetail.notFound')
+    errorMessage.value =
+      err?.data?.statusMessage || err?.data?.message || err?.statusMessage || err?.message || t('assetDetail.notFound')
   } finally {
     isLoading.value = false
   }
@@ -65,7 +66,10 @@ async function handleStatusChange(newStatus: AssetStatus) {
       success({ key: 'toast.statusUpdated' }, { key: 'toast.statusUpdatedMessage', params: { status: newStatus } })
     }
   } catch (err: any) {
-    error({ key: 'toast.updateFailed' }, err.statusMessage || err.message)
+    error(
+      { key: 'toast.updateFailed' },
+      err?.data?.statusMessage || err?.data?.message || err?.statusMessage || err?.message
+    )
   } finally {
     isUpdatingStatus.value = false
   }

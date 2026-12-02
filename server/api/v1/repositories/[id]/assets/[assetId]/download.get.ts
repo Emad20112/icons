@@ -2,7 +2,7 @@ import { defineEventHandler, getRouterParam, createError, setHeader } from 'h3'
 import { getAuthContext } from '../../../../../../utils/supabaseClient'
 import { dbStore } from '../../../../../../utils/mockStore'
 import { RepositoryService } from '../../../../../../services/repositoryService'
-import { slugify } from '../../../../../../../lib/sanitizer/filenameSanitizer'
+import { slugify, formatContentDisposition } from '../../../../../../../lib/sanitizer/filenameSanitizer'
 
 export default defineEventHandler(async (event) => {
   const repositoryId = getRouterParam(event, 'id')
@@ -54,6 +54,6 @@ export default defineEventHandler(async (event) => {
   const ext = svgFile?.format ? svgFile.format.toLowerCase() : 'svg'
 
   setHeader(event, 'Content-Type', mimeType)
-  setHeader(event, 'Content-Disposition', `attachment; filename="${fileSlug}.${ext}"`)
+  setHeader(event, 'Content-Disposition', formatContentDisposition('attachment', `${fileSlug}.${ext}`))
   return content
 })

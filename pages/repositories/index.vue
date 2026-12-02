@@ -55,13 +55,20 @@ async function handleCreateRepository() {
   if (!newRepo.value.name.trim()) return
   isSubmitting.value = true
   try {
-    await createRepository(newRepo.value)
-    success('تم إنشاء المستودع', `تم إنشاء مستودع "${newRepo.value.name}" بنجاح.`)
+    await createRepository({
+      ...newRepo.value,
+      name: newRepo.value.name.trim(),
+      slug: newRepo.value.slug.trim() || undefined
+    })
+    success('تم إنشاء المستودع', `تم إنشاء مستودع "${newRepo.value.name.trim()}" بنجاح.`)
     isCreateModalOpen.value = false
     newRepo.value = { name: '', slug: '', description: '', visibility: 'PUBLIC', allow_download: true }
     await loadData()
   } catch (err: any) {
-    error('تعذر إنشاء المستودع', err.statusMessage || err.message)
+    error(
+      'تعذر إنشاء المستودع',
+      err?.data?.statusMessage || err?.data?.message || err?.statusMessage || err?.message
+    )
   } finally {
     isSubmitting.value = false
   }

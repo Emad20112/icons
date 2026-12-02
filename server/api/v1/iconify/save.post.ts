@@ -4,6 +4,7 @@ import { AssetService } from "../../../services/assetService";
 import { RepositoryService } from "../../../services/repositoryService";
 import { storageService } from "../../../services/storageService";
 import { dbStore } from "../../../utils/mockStore";
+import { sanitizeSvg } from "../../../../lib/sanitizer/svgSanitizer";
 
 interface SaveIconBody {
   prefix: string;
@@ -27,6 +28,32 @@ export default defineEventHandler(async (event) => {
       statusCode: 400,
       statusMessage: "prefix, name, and svg are required",
     });
+  }
+
+  let cleanSvg: string;
+  try {
+    cleanSvg = sanitizeSvg(body.svg);
+  } catch (err: any) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: err?.message || "Invalid SVG content",
+    });
+  }
+
+  if (body.repositoryId) {
+    const targetRepo = dbStore.repositories.get(body.repositoryId);
+    if (!targetRepo) {
+      throw createError({
+        statusCode: 404,
+        statusMessage: "Repository not found",
+      });
+    }
+    if (targetRepo.owner_id !== auth.userId && auth.role !== "ADMIN") {
+      throw createError({
+        statusCode: 403,
+        statusMessage: "You do not have permission to add items to this repository",
+      });
+    }
   }
 
   // 1. Sanitize SVG and create Asset record
@@ -65,7 +92,7 @@ export default defineEventHandler(async (event) => {
   const uploadResult = await storageService.uploadFile({
     bucket: "assets",
     path: filePath,
-    file: Buffer.from(body.svg, "utf-8"),
+    file: Buffer.from(cleanSvg, "utf-8"),
     mimeType: "image/svg+xml",
   });
 
@@ -78,7 +105,7 @@ export default defineEventHandler(async (event) => {
       mime_type: "image/svg+xml",
       width: 24,
       height: 24,
-      metadata: { fullUrl: uploadResult.fullUrl, rawContent: body.svg },
+      metadata: { fullUrl: uploadResult.fullUrl, rawContent: cleanSvg },
     },
     auth.userId,
     auth.role,
@@ -87,13 +114,20 @@ export default defineEventHandler(async (event) => {
   // 3. Optional: Add to user's repository if requested
   let repositoryItem = null;
   if (body.repositoryId) {
-    repositoryItem = await RepositoryService.addItemToRepository(
-      body.repositoryId,
-      "ASSET",
-      newAsset.id,
-      auth.userId,
-      auth.role,
-    );
+    try {
+      repositoryItem = await RepositoryService.addItemToRepository(
+        body.repositoryId,
+        "ASSET",
+        newAsset.id,
+        auth.userId,
+        auth.role,
+      );
+    } catch (err: any) {
+      throw createError({
+        statusCode: err?.statusCode || 400,
+        statusMessage: err?.message || "Failed to add icon to repository",
+      });
+    }
   }
 
   return {

@@ -1,4 +1,5 @@
 import { AuthService, sanitizeProfile } from '../../../services/authService'
+import { getSessionCookieOptions } from '../../../utils/supabaseClient'
 
 export default defineEventHandler(async (event) => {
   const body = await readBody<{
@@ -22,11 +23,7 @@ export default defineEventHandler(async (event) => {
   try {
     const user = await AuthService.register(body?.email || null, body?.displayName, username, password)
 
-    setCookie(event, 'session_user_id', user.id, {
-      httpOnly: true,
-      sameSite: 'lax',
-      maxAge: 86400 * 7
-    })
+    setCookie(event, 'session_user_id', user.id, getSessionCookieOptions(event))
 
     return {
       success: true,

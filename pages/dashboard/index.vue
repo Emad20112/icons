@@ -87,13 +87,19 @@ async function handleCreateRepo() {
   if (!newRepo.value.name.trim()) return
   isSubmittingRepo.value = true
   try {
-    await createRepository(newRepo.value)
-    success('تم إنشاء المستودع', `تم إنشاء مستودع "${newRepo.value.name}" بنجاح.`)
+    await createRepository({
+      ...newRepo.value,
+      name: newRepo.value.name.trim()
+    })
+    success('تم إنشاء المستودع', `تم إنشاء مستودع "${newRepo.value.name.trim()}" بنجاح.`)
     isCreateRepoModalOpen.value = false
     newRepo.value = { name: '', description: '', visibility: 'PUBLIC', allow_download: true }
     await loadDashboard()
   } catch (err: any) {
-    error('تعذر إنشاء المستودع', err.statusMessage || err.message)
+    error(
+      'تعذر إنشاء المستودع',
+      err?.data?.statusMessage || err?.data?.message || err?.statusMessage || err?.message
+    )
   } finally {
     isSubmittingRepo.value = false
   }
@@ -106,7 +112,10 @@ async function handleSaveSettings() {
     success('تم حفظ الإعدادات', 'تم تحديث الملف الشخصي وإعدادات الحساب بنجاح.')
     await loadDashboard()
   } catch (err: any) {
-    error('فشل حفظ الإعدادات', err.statusMessage || err.message)
+    error(
+      'فشل حفظ الإعدادات',
+      err?.data?.statusMessage || err?.data?.message || err?.statusMessage || err?.message
+    )
   } finally {
     isSavingSettings.value = false
   }

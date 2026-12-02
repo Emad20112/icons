@@ -31,7 +31,7 @@ const props = defineProps<{
 
 const { success, error } = useToast()
 const { repositories, fetchRepositories, addItem } = useRepositories()
-const { isAuthenticated } = useAuth()
+const { isAuthenticated, user } = useAuth()
 
 const iconSize = ref(64)
 const iconColor = ref('#2563eb')
@@ -85,11 +85,11 @@ async function copyAssetLink() {
 }
 
 async function openAddToRepoModal() {
-  if (!isAuthenticated.value) {
+  if (!isAuthenticated.value || !user.value) {
     error('تسجيل الدخول مطلوب', 'يرجى تسجيل الدخول أولاً لإضافة الأيقونة لمستودعاتك.')
     return
   }
-  await fetchRepositories()
+  await fetchRepositories({ ownerId: user.value.id })
   isRepoModalOpen.value = true
 }
 
@@ -101,7 +101,10 @@ async function confirmAddToRepo() {
     success('تمت الإضافة للمستودع', 'تمت إضافة الأيقونة إلى مستودعك المحدد.')
     isRepoModalOpen.value = false
   } catch (err: any) {
-    error('فشل الإضافة للمستودع', err.statusMessage || err.message)
+    error(
+      'فشل الإضافة للمستودع',
+      err?.data?.statusMessage || err?.data?.message || err?.statusMessage || err?.message
+    )
   } finally {
     isAddingToRepo.value = false
   }

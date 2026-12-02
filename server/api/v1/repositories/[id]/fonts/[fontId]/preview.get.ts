@@ -3,6 +3,7 @@ import { getAuthContext } from '../../../../../../utils/supabaseClient'
 import { dbStore } from '../../../../../../utils/mockStore'
 import { RepositoryService } from '../../../../../../services/repositoryService'
 import { FontStorageService } from '../../../../../../services/fontStorageService'
+import { formatContentDisposition } from '../../../../../../../lib/sanitizer/filenameSanitizer'
 
 export default defineEventHandler(async (event) => {
   const repositoryId = getRouterParam(event, 'id')
@@ -44,7 +45,7 @@ export default defineEventHandler(async (event) => {
 
   setHeaders(event, {
     'Content-Type': mimeMap[target.file_format] || 'font/ttf',
-    'Content-Disposition': `inline; filename="${target.file_name}"`,
+    'Content-Disposition': formatContentDisposition('inline', target.file_name),
     'Cache-Control': 'public, max-age=3600',
   })
 

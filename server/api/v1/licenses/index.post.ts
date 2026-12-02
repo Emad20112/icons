@@ -24,7 +24,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const { name, url, commercial_use, redistribution, modification, attribution_required } = validation.data
-  const slug = validation.data.slug || slugify(name)
+  const slug = validation.data.slug || slugify(name) || `license-${Date.now().toString(36)}`
 
   const existing = Array.from(dbStore.licenses.values()).find(l => l.slug === slug)
   if (existing) {

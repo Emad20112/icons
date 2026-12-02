@@ -461,7 +461,7 @@ export class AssetService {
     }
 
     // Generate unique slug
-    let baseSlug = slugify(data.name)
+    const baseSlug = slugify(data.name) || `asset-${Date.now().toString(36)}`
     let slug = baseSlug
     let counter = 1
     while (Array.from(dbStore.assets.values()).some(a => a.slug === slug)) {
