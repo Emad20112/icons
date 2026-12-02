@@ -340,7 +340,9 @@
       "accountCreated": "Account created successfully",
       "welcomeUser": "Welcome {'@'}{username}",
       "profileInitialized": "Your account is ready",
-      "registrationFailed": "Failed to create account"
+      "registrationFailed": "Failed to create account",
+      "usernameTooShort": "Username too short (min 3 chars)",
+      "usernameInvalidFormat": "Only lowercase letters, numbers, _ and -"
     }
   },
   "adminOverview": {
@@ -873,6 +875,14 @@
     "sign_in_to_save": "Sign in to save icons to your repositories",
     "save_success": "Icon saved to repository!",
     "save_failed": "Failed to save icon",
-    "saving": "Saving..."
+    "saving": "Saving...",
+    "download_png": "Download PNG",
+    "bg_transparent": "Transparent",
+    "bg_light": "Light",
+    "bg_dark": "Dark",
+    "reset_color": "Reset",
+    "custom_color": "Custom color",
+    "copy_component": "Copy Component",
+    "component_copied": "Component code copied"
   }
 }

@@ -340,7 +340,9 @@
       "accountCreated": "تم إنشاء الحساب بنجاح",
       "welcomeUser": "مرحباً {'@'}{username}",
       "profileInitialized": "تم تجهيز حسابك بنجاح",
-      "registrationFailed": "فشل إنشاء الحساب"
+      "registrationFailed": "فشل إنشاء الحساب",
+      "usernameTooShort": "الاسم قصير جداً (3 أحرف على الأقل)",
+      "usernameInvalidFormat": "حروف إنجليزية وأرقام و _ أو - فقط"
     }
   },
   "adminOverview": {
@@ -873,6 +875,14 @@
     "sign_in_to_save": "سجّل الدخول لحفظ الأيقونات في مستودعاتك",
     "save_success": "تم حفظ الأيقونة في المستودع بنجاح!",
     "save_failed": "فشل حفظ الأيقونة",
-    "saving": "جارٍ الحفظ..."
+    "saving": "جارٍ الحفظ...",
+    "download_png": "تحميل PNG",
+    "bg_transparent": "شفاف",
+    "bg_light": "فاتح",
+    "bg_dark": "داكن",
+    "reset_color": "إعادة ضبط",
+    "custom_color": "لون مخصص",
+    "copy_component": "نسخ كمكون",
+    "component_copied": "تم نسخ رمز المكون"
   }
 }
