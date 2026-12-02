@@ -883,6 +883,7 @@
     "reset_color": "Reset",
     "custom_color": "Custom color",
     "copy_component": "Copy Component",
-    "component_copied": "Component code copied"
+    "component_copied": "Component code copied",
+    "view_repository": "View Repository"
   }
 }

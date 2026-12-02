@@ -883,6 +883,7 @@
     "reset_color": "إعادة ضبط",
     "custom_color": "لون مخصص",
     "copy_component": "نسخ كمكون",
-    "component_copied": "تم نسخ رمز المكون"
+    "component_copied": "تم نسخ رمز المكون",
+    "view_repository": "عرض المستودع"
   }
 }

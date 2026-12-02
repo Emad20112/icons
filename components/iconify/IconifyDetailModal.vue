@@ -3,13 +3,14 @@ import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useIconify } from '../../composables/useIconify'
 import { useToast } from '../../composables/useToast'
+import { useAuth } from '../../composables/useAuth'
+import { useRepositories } from '../../composables/useRepositories'
 import Button from '../ui/Button.vue'
 import {
   X,
   Copy,
   Download,
   Check,
-  ExternalLink,
   Edit3,
   FolderPlus,
   Palette,
@@ -18,7 +19,10 @@ import {
   Sparkles,
   Loader2,
   Image as ImageIcon,
-  CheckCircle2
+  CheckCircle2,
+  Plus,
+  Globe,
+  Lock
 } from 'lucide-vue-next'
 
 const { t } = useI18n()
@@ -31,6 +35,8 @@ const {
 } = useIconify()
 
 const { success, error } = useToast()
+const { user, isAuthenticated } = useAuth()
+const { repositories, fetchRepositories, createRepository } = useRepositories()
 
 // Visual Customization States
 const customColor = ref('#0f172a')
@@ -40,6 +46,16 @@ const copiedSvg = ref(false)
 const copiedName = ref(false)
 const copiedComponent = ref(false)
 const isExportingPng = ref(false)
+
+// Save to Repository States
+const isSavePanelOpen = ref(false)
+const selectedRepoId = ref('')
+const isSavingToRepo = ref(false)
+const isLoadingRepos = ref(false)
+const showNewRepoForm = ref(false)
+const newRepoName = ref('')
+const newRepoVisibility = ref<'PUBLIC' | 'PRIVATE'>('PUBLIC')
+const savedSuccess = ref(false)
 
 const popularColors = [
   '#0f172a', // Slate dark
@@ -63,6 +79,10 @@ watch(
     copiedSvg.value = false
     copiedName.value = false
     copiedComponent.value = false
+    isSavePanelOpen.value = false
+    showNewRepoForm.value = false
+    savedSuccess.value = false
+    newRepoName.value = ''
   }
 )
 
@@ -108,7 +128,7 @@ async function handleCopyName() {
   try {
     await navigator.clipboard.writeText(selectedIcon.value.fullName)
     copiedName.value = true
-    success(t('iconify.name_copied'))
+    success(t('iconify.identifier_copied'))
     setTimeout(() => {
       copiedName.value = false
     }, 2000)
@@ -185,6 +205,95 @@ async function handleDownloadPng() {
     isExportingPng.value = false
   }
 }
+
+async function toggleSavePanel() {
+  isSavePanelOpen.value = !isSavePanelOpen.value
+  savedSuccess.value = false
+  if (isSavePanelOpen.value && isAuthenticated.value && user.value) {
+    isLoadingRepos.value = true
+    try {
+      const list = await fetchRepositories({ ownerId: user.value.id })
+      if (list && list.length > 0 && !selectedRepoId.value) {
+        selectedRepoId.value = list[0].id
+      } else if (!list || list.length === 0) {
+        showNewRepoForm.value = true
+      }
+    } catch {
+      // Keep panel interactive even if listing fails
+    } finally {
+      isLoadingRepos.value = false
+    }
+  }
+}
+
+async function handleSaveToRepository() {
+  if (!selectedIcon.value || !selectedRepoId.value) return
+  const svgPayload = sanitizedSvg.value || selectedIcon.value.svgCode || ''
+  if (!svgPayload.includes('<svg')) {
+    error(t('iconify.save_failed'))
+    return
+  }
+
+  isSavingToRepo.value = true
+  try {
+    await $fetch('/api/v1/iconify/save', {
+      method: 'POST',
+      body: {
+        prefix: selectedIcon.value.prefix,
+        name: selectedIcon.value.name,
+        svg: svgPayload,
+        repositoryId: selectedRepoId.value
+      }
+    })
+    savedSuccess.value = true
+    success(t('iconify.save_success'))
+  } catch (err: any) {
+    error(
+      t('iconify.save_failed'),
+      err?.data?.statusMessage || err?.data?.message || err?.statusMessage || err?.message
+    )
+  } finally {
+    isSavingToRepo.value = false
+  }
+}
+
+async function handleCreateAndSave() {
+  if (!selectedIcon.value || !newRepoName.value.trim()) return
+  const svgPayload = sanitizedSvg.value || selectedIcon.value.svgCode || ''
+  if (!svgPayload.includes('<svg')) {
+    error(t('iconify.save_failed'))
+    return
+  }
+
+  isSavingToRepo.value = true
+  try {
+    const created = await createRepository({
+      name: newRepoName.value.trim(),
+      visibility: newRepoVisibility.value
+    })
+    selectedRepoId.value = created.id
+    await $fetch('/api/v1/iconify/save', {
+      method: 'POST',
+      body: {
+        prefix: selectedIcon.value.prefix,
+        name: selectedIcon.value.name,
+        svg: svgPayload,
+        repositoryId: created.id
+      }
+    })
+    newRepoName.value = ''
+    showNewRepoForm.value = false
+    savedSuccess.value = true
+    success(t('iconify.save_success'))
+  } catch (err: any) {
+    error(
+      t('iconify.save_failed'),
+      err?.data?.statusMessage || err?.data?.message || err?.statusMessage || err?.message
+    )
+  } finally {
+    isSavingToRepo.value = false
+  }
+}
 </script>
 
 <template>
@@ -223,7 +332,7 @@ async function handleDownloadPng() {
               </h2>
               <button
                 type="button"
-                :title="t('iconify.copy_name')"
+                :title="t('iconify.copy_identifier')"
                 class="inline-flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
                 @click="handleCopyName"
               >
@@ -450,25 +559,144 @@ async function handleDownloadPng() {
                 </div>
               </div>
 
-              <!-- Integration / App Links -->
-              <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-                <NuxtLink
-                  :to="`/tools/icon-editor?icon=${encodeURIComponent(selectedIcon.fullName)}`"
-                  class="inline-flex items-center gap-1.5 text-blue-600 dark:text-blue-400 hover:underline font-medium"
-                  @click="closeIconDetails"
-                >
-                  <Edit3 class="h-3.5 w-3.5" />
-                  {{ t('iconify.open_in_editor') }}
-                </NuxtLink>
+              <!-- Integration / Save to Repository & Editor Links -->
+              <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <NuxtLink
+                    :to="`/tools/icon-editor?icon=${encodeURIComponent(selectedIcon.fullName)}`"
+                    class="inline-flex items-center gap-1.5 text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                    @click="closeIconDetails"
+                  >
+                    <Edit3 class="h-3.5 w-3.5" />
+                    {{ t('iconify.open_in_editor') }}
+                  </NuxtLink>
 
-                <NuxtLink
-                  to="/repositories"
-                  class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium"
-                  @click="closeIconDetails"
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1.5 font-medium transition-colors"
+                    :class="isSavePanelOpen ? 'text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                    @click="toggleSavePanel"
+                  >
+                    <FolderPlus class="h-3.5 w-3.5" />
+                    {{ t('iconify.save_to_repository') }}
+                  </button>
+                </div>
+
+                <!-- Save to Repository Inline Drawer -->
+                <div
+                  v-if="isSavePanelOpen"
+                  class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 p-3.5 space-y-3"
                 >
-                  <FolderPlus class="h-3.5 w-3.5" />
-                  {{ t('iconify.add_to_collection') }}
-                </NuxtLink>
+                  <div v-if="!isAuthenticated" class="flex items-center justify-between gap-2">
+                    <span class="text-slate-600 dark:text-slate-400">{{ t('iconify.sign_in_to_save') }}</span>
+                    <NuxtLink to="/auth/login" @click="closeIconDetails">
+                      <Button size="sm" variant="primary">{{ t('header.nav.login') }}</Button>
+                    </NuxtLink>
+                  </div>
+
+                  <template v-else>
+                    <div v-if="isLoadingRepos" class="flex items-center gap-2 text-slate-400 py-1">
+                      <Loader2 class="h-3.5 w-3.5 animate-spin" />
+                      <span>{{ t('iconify.loading') }}</span>
+                    </div>
+
+                    <div v-else-if="!showNewRepoForm" class="space-y-2.5">
+                      <div class="flex items-center gap-2">
+                        <select
+                          v-model="selectedRepoId"
+                          class="flex-1 h-9 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                          <option value="" disabled>{{ t('iconify.select_repository') }}</option>
+                          <option v-for="repo in repositories" :key="repo.id" :value="repo.id">
+                            {{ repo.name }} ({{ repo.visibility === 'PUBLIC' ? t('iconify.public_repo') : t('iconify.private_repo') }})
+                          </option>
+                        </select>
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          :loading="isSavingToRepo"
+                          :disabled="!selectedRepoId || isSavingToRepo"
+                          @click="handleSaveToRepository"
+                        >
+                          <CheckCircle2 v-if="savedSuccess" class="h-3.5 w-3.5 me-1" />
+                          {{ isSavingToRepo ? t('iconify.saving') : t('iconify.save_to_repository') }}
+                        </Button>
+                      </div>
+
+                      <div class="flex items-center justify-between">
+                        <button
+                          type="button"
+                          class="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+                          @click="showNewRepoForm = true"
+                        >
+                          <Plus class="h-3 w-3" />
+                          {{ t('iconify.new_repo') }}
+                        </button>
+                        <NuxtLink
+                          v-if="savedSuccess && selectedRepoId"
+                          :to="`/repositories/${selectedRepoId}`"
+                          class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+                          @click="closeIconDetails"
+                        >
+                          {{ t('iconify.view_repository') }}
+                        </NuxtLink>
+                      </div>
+                    </div>
+
+                    <form v-else class="space-y-2.5" @submit.prevent="handleCreateAndSave">
+                      <input
+                        v-model="newRepoName"
+                        type="text"
+                        required
+                        minlength="2"
+                        :placeholder="t('iconify.repo_name_placeholder')"
+                        class="w-full h-9 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold"
+                            :class="newRepoVisibility === 'PUBLIC' ? 'border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300' : 'border-slate-200 dark:border-slate-700 text-slate-500'"
+                            @click="newRepoVisibility = 'PUBLIC'"
+                          >
+                            <Globe class="h-3 w-3" />
+                            {{ t('iconify.public_repo') }}
+                          </button>
+                          <button
+                            type="button"
+                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold"
+                            :class="newRepoVisibility === 'PRIVATE' ? 'border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300' : 'border-slate-200 dark:border-slate-700 text-slate-500'"
+                            @click="newRepoVisibility = 'PRIVATE'"
+                          >
+                            <Lock class="h-3 w-3" />
+                            {{ t('iconify.private_repo') }}
+                          </button>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                          <Button
+                            v-if="repositories.length > 0"
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            @click="showNewRepoForm = false"
+                          >
+                            {{ t('iconify.close') }}
+                          </Button>
+                          <Button
+                            type="submit"
+                            size="sm"
+                            variant="primary"
+                            :loading="isSavingToRepo"
+                            :disabled="!newRepoName.trim() || isSavingToRepo"
+                          >
+                            {{ t('iconify.create_and_save') }}
+                          </Button>
+                        </div>
+                      </div>
+                    </form>
+                  </template>
+                </div>
               </div>
             </div>
           </div>
