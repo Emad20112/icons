@@ -2,6 +2,7 @@ import { defineEventHandler, getRouterParam, getQuery, createError, setHeaders }
 import { getAuthContext } from '../../../../../../utils/supabaseClient'
 import { RepositoryService } from '../../../../../../services/repositoryService'
 import { FontDownloadService } from '../../../../../../services/fontDownloadService'
+import { formatContentDisposition } from '../../../../../../../lib/sanitizer/filenameSanitizer'
 
 export default defineEventHandler(async (event) => {
   const repositoryId = getRouterParam(event, 'id')
@@ -26,7 +27,7 @@ export default defineEventHandler(async (event) => {
     const download = await FontDownloadService.prepareDownload(fontId, fileId)
     setHeaders(event, {
       'Content-Type': download.contentType,
-      'Content-Disposition': `attachment; filename="${download.fileName}"`,
+      'Content-Disposition': formatContentDisposition('attachment', download.fileName),
       'Content-Length': download.buffer.length.toString(),
       'Cache-Control': 'private, no-store',
     })

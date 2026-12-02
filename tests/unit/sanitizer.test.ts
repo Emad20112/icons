@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { sanitizeSvg } from '../../lib/sanitizer/svgSanitizer'
-import { sanitizeFilename, slugify } from '../../lib/sanitizer/filenameSanitizer'
+import { sanitizeFilename, slugify, formatContentDisposition } from '../../lib/sanitizer/filenameSanitizer'
 
 describe('Security Sanitizers', () => {
   describe('SVG XSS Sanitizer', () => {
@@ -47,9 +47,17 @@ describe('Security Sanitizers', () => {
       expect(clean).toBe('etc_passwd.svg')
     })
 
-    it('generates URL-safe slugs', () => {
+    it('generates URL-safe slugs for ASCII and Arabic names', () => {
       expect(slugify('Modern Cloud Security & Icons!')).toBe('modern-cloud-security-icons')
       expect(slugify('   Spaces   Around   ')).toBe('spaces-around')
+      expect(slugify('حزمة الهوية البصرية')).toBe('حزمة-الهوية-البصرية')
+    })
+
+    it('formats ASCII-safe Content-Disposition with UTF-8 filename*', () => {
+      const header = formatContentDisposition('attachment', 'حزمة-أيقونة.svg')
+      expect(header).toContain('attachment; filename="')
+      expect(header).toContain("filename*=UTF-8''")
+      expect(header).not.toMatch(/filename="[^"]*[\u0600-\u06FF]/)
     })
   })
 })

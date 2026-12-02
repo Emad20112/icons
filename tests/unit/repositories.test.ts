@@ -207,4 +207,50 @@ describe('Unit Test: Repositories System & Privacy Isolation', () => {
     )
     expect(visitorAfterToggle.repo.allow_download).toBe(true)
   })
+
+  it('supports creating multiple Arabic-named repositories without empty slug collisions', async () => {
+    const first = await RepositoryService.createRepository(
+      { name: 'حزمة الهوية البصرية', visibility: 'PUBLIC' },
+      creatorId,
+      'USER'
+    )
+    const second = await RepositoryService.createRepository(
+      { name: 'أيقونات التطبيقات العربية', visibility: 'PUBLIC' },
+      creatorId,
+      'USER'
+    )
+    const sameName = await RepositoryService.createRepository(
+      { name: 'حزمة الهوية البصرية', visibility: 'PRIVATE' },
+      creatorId,
+      'USER'
+    )
+
+    expect(first.slug).toBe('حزمة-الهوية-البصرية')
+    expect(second.slug).toBe('أيقونات-التطبيقات-العربية')
+    expect(sameName.slug).toBe('حزمة-الهوية-البصرية-2')
+  })
+
+  it('rejects duplicate or invalid explicit repository slugs', async () => {
+    await RepositoryService.createRepository(
+      { name: 'Explicit Repo', slug: 'explicit-slug-1', visibility: 'PUBLIC' },
+      creatorId,
+      'USER'
+    )
+
+    await expect(
+      RepositoryService.createRepository(
+        { name: 'Duplicate Explicit', slug: 'explicit-slug-1', visibility: 'PUBLIC' },
+        creatorId,
+        'USER'
+      )
+    ).rejects.toThrow(/explicit-slug-1/)
+
+    await expect(
+      RepositoryService.createRepository(
+        { name: 'Valid Name', slug: '!!!', visibility: 'PUBLIC' },
+        creatorId,
+        'USER'
+      )
+    ).rejects.toThrow(/slug/i)
+  })
 })

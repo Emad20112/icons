@@ -38,9 +38,23 @@ export function slugify(text: string): string {
     .toString()
     .toLowerCase()
     .trim()
-    .replace(/\s+/g, '-') // Replace spaces with -
-    .replace(/[^\w-]+/g, '') // Remove all non-word chars
+    .replace(/[\s_]+/g, '-') // Replace spaces and underscores with -
+    .replace(/[^\p{L}\p{N}-]+/gu, '') // Keep Unicode letters (including Arabic), numbers, and -
     .replace(/--+/g, '-') // Replace multiple - with single -
     .replace(/^-+/, '') // Trim - from start of text
     .replace(/-+$/, '') // Trim - from end of text
+}
+
+/**
+ * Formats an HTTP Content-Disposition header with an ASCII-safe fallback filename
+ * plus an RFC 5987 UTF-8 filename* parameter for Unicode/Arabic names.
+ */
+export function formatContentDisposition(
+  type: 'inline' | 'attachment',
+  filename: string
+): string {
+  const raw = (filename || 'download').replace(/[\r\n"]/g, '').trim() || 'download'
+  const asciiFallback = sanitizeFilename(raw)
+  const encodedUtf8 = encodeURIComponent(raw)
+  return `${type}; filename="${asciiFallback}"; filename*=UTF-8''${encodedUtf8}`
 }

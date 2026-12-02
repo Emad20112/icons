@@ -111,13 +111,31 @@ export class RepositoryService {
     }
 
     const cleanName = dto.name.trim()
-    const baseSlug = dto.slug?.trim() ? slugify(dto.slug.trim()) : slugify(cleanName)
+    const explicitSlug = dto.slug?.trim()
 
-    const existing = Array.from(dbStore.repositories.values()).find(
-      r => r.owner_id === actorId && r.slug === baseSlug
-    )
-    if (existing) {
-      throw new ValidationError(`You already have a repository named '${baseSlug}'`)
+    let baseSlug: string
+    if (explicitSlug) {
+      baseSlug = slugify(explicitSlug)
+      if (!baseSlug) {
+        throw new ValidationError('Repository slug must contain valid letters or numbers')
+      }
+      const existing = Array.from(dbStore.repositories.values()).find(
+        r => r.owner_id === actorId && r.slug === baseSlug
+      )
+      if (existing) {
+        throw new ValidationError(`You already have a repository with slug '${baseSlug}'`)
+      }
+    } else {
+      const derived = slugify(cleanName) || `repo-${Date.now().toString(36)}`
+      baseSlug = derived
+      let counter = 2
+      while (
+        Array.from(dbStore.repositories.values()).some(
+          r => r.owner_id === actorId && r.slug === baseSlug
+        )
+      ) {
+        baseSlug = `${derived}-${counter++}`
+      }
     }
 
     const repoId = `r${Date.now()}-${Math.random().toString(36).substring(2, 7)}`
@@ -170,9 +188,16 @@ export class RepositoryService {
       throw new AuthorizationError('You do not have permission to edit this repository')
     }
 
+    if (dto.name !== undefined && dto.name.trim().length < 2) {
+      throw new ValidationError('Repository name must be at least 2 characters')
+    }
+
     let finalSlug = repo.slug
-    if (dto.slug && dto.slug.trim() !== repo.slug) {
+    if (dto.slug !== undefined && dto.slug.trim() && dto.slug.trim() !== repo.slug) {
       const candidateSlug = slugify(dto.slug.trim())
+      if (!candidateSlug) {
+        throw new ValidationError('Repository slug must contain valid letters or numbers')
+      }
       const conflict = Array.from(dbStore.repositories.values()).find(
         r => r.owner_id === repo.owner_id && r.slug === candidateSlug && r.id !== id
       )

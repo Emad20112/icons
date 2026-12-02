@@ -24,7 +24,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const { name, description, icon } = validation.data
-  const slug = validation.data.slug || slugify(name)
+  const slug = validation.data.slug || slugify(name) || `category-${Date.now().toString(36)}`
 
   const existing = Array.from(dbStore.categories.values()).find(c => c.slug === slug)
   if (existing) {
