@@ -94,6 +94,10 @@ const libraryFonts = ref<any[]>([])
 const libraryFontSearch = ref('')
 const isLoadingLibraryFonts = ref(false)
 
+function extractErrorMessage(err: any): string {
+  return err?.data?.statusMessage || err?.data?.message || err?.statusMessage || err?.message || 'حدث خطأ غير متوقع'
+}
+
 async function loadRepo() {
   try {
     const repo = await fetchRepository(repoId)
@@ -107,7 +111,7 @@ async function loadRepo() {
       await loadFontFaces(repo.fonts || [])
     }
   } catch (err: any) {
-    error('تعذر فتح المستودع', err.statusMessage || err.message)
+    error('تعذر فتح المستودع', extractErrorMessage(err))
   }
 }
 
@@ -134,7 +138,7 @@ async function handleUpdate() {
     isEditModalOpen.value = false
     await loadRepo()
   } catch (err: any) {
-    error('فشل التحديث', err.statusMessage || err.message)
+    error('فشل التحديث', extractErrorMessage(err))
   } finally {
     isSubmitting.value = false
   }
@@ -147,7 +151,7 @@ async function handleDelete() {
     success('تم حذف المستودع', 'تم حذف المستودع بنجاح.')
     router.push('/repositories')
   } catch (err: any) {
-    error('فشل الحذف', err.statusMessage || err.message)
+    error('فشل الحذف', extractErrorMessage(err))
   }
 }
 
@@ -157,7 +161,7 @@ async function handleRemoveItem(itemType: 'ASSET' | 'FONT', itemId: string) {
     success('تمت إزالة العنصر', 'تمت إزالة العنصر من المستودع بنجاح.')
     await loadRepo()
   } catch (err: any) {
-    error('فشل إزالة العنصر', err.statusMessage || err.message)
+    error('فشل إزالة العنصر', extractErrorMessage(err))
   }
 }
 

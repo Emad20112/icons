@@ -1,4 +1,6 @@
 <script setup lang="ts">
+defineOptions({ inheritAttrs: false })
+
 withDefaults(
   defineProps<{
     modelValue?: string | number | null
@@ -22,6 +24,7 @@ defineEmits<{
 <template>
   <div class="w-full">
     <input
+      v-bind="$attrs"
       :id="id"
       :type="type"
       :value="modelValue"
