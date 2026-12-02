@@ -101,6 +101,35 @@ export function isDevImpersonationEnabled(): boolean {
   return process.env.NUXT_DEV_ALLOW_IMPERSONATION === 'true'
 }
 
+/**
+ * Computes session cookie attributes that work both on local HTTP localhost
+ * and inside HTTPS cross-origin preview iframes.
+ */
+export function getSessionCookieOptions(event: H3Event) {
+  const protoHeader = safeGetHeader(event, 'x-forwarded-proto') || ''
+  const isHttps =
+    protoHeader.split(',')[0]?.trim().toLowerCase() === 'https' ||
+    Boolean((event as any)?.node?.req?.socket?.encrypted)
+
+  if (isHttps) {
+    return {
+      httpOnly: true,
+      path: '/',
+      sameSite: 'none' as const,
+      secure: true,
+      partitioned: true,
+      maxAge: 86400 * 7
+    }
+  }
+
+  return {
+    httpOnly: true,
+    path: '/',
+    sameSite: 'lax' as const,
+    maxAge: 86400 * 7
+  }
+}
+
 function safeGetHeader(event: H3Event, name: string): string | undefined {
   if (!event) return undefined
   const lower = name.toLowerCase()

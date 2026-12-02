@@ -1,4 +1,5 @@
-import { AuthService } from '../../../services/authService'
+import { AuthService, sanitizeProfile } from '../../../services/authService'
+import { getSessionCookieOptions } from '../../../utils/supabaseClient'
 
 export default defineEventHandler(async (event) => {
   const body = await readBody<{
@@ -14,14 +15,10 @@ export default defineEventHandler(async (event) => {
 
   const user = await AuthService.loginWithGoogle(body)
 
-  setCookie(event, 'session_user_id', user.id, {
-    httpOnly: true,
-    sameSite: 'lax',
-    maxAge: 86400 * 7
-  })
+  setCookie(event, 'session_user_id', user.id, getSessionCookieOptions(event))
 
   return {
     success: true,
-    data: user
+    data: sanitizeProfile(user)
   }
 })
