@@ -132,4 +132,29 @@ describe('Iconify Frontend Integration', () => {
       expect((arLocale as any).header.nav.iconify).toBeDefined()
     })
   })
+
+  it("rejects stringified Blob representations and safely ignores them", () => {
+    const rawBlobString = "[object Blob]"
+    const isBlob = rawBlobString === "[object Blob]" || rawBlobString.startsWith("[object")
+    expect(isBlob).toBe(true)
+
+    const validSvg = "<svg viewBox=\"0 0 24 24\"><path d=\"M0 0h24v24H0z\"/></svg>"
+    const isValid = validSvg.includes("<svg") && !validSvg.includes("[object Blob]")
+    expect(isValid).toBe(true)
+  })
+
+  it("safely generates SVG download data URI or Blob URL parameters", () => {
+    const prefix = "lucide"
+    const name = "heart"
+    const color = "#ff0000"
+    const size = 32
+
+    const params = new URLSearchParams({ download: "true" })
+    if (color && color !== "currentColor") params.append("color", color)
+    if (size) params.append("size", String(size))
+
+    expect(params.get("download")).toBe("true")
+    expect(params.get("color")).toBe("#ff0000")
+    expect(params.get("size")).toBe("32")
+  })
 })

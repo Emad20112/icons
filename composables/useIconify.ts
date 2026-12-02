@@ -150,7 +150,21 @@ export function useIconify() {
     isFetchingSvg.value = true
 
     try {
-      const svgText = await $fetch<string>(svgUrl)
+      const res = await $fetch<any>(svgUrl, { responseType: "text" })
+      let svgText = ""
+      if (typeof res === "string") {
+        svgText = res
+      } else if (res && typeof (res as any).text === "function") {
+        svgText = await (res as any).text()
+      } else if (res !== null && res !== undefined) {
+        svgText = String(res)
+      }
+
+      if (svgText === "[object Blob]" || svgText.startsWith("[object")) {
+        const direct = await fetch(svgUrl)
+        svgText = await direct.text()
+      }
+
       if (selectedIcon.value) {
         selectedIcon.value.svgCode = svgText
       }
@@ -174,13 +188,26 @@ export function useIconify() {
     return `/api/v1/iconify/${prefix}/${name}/svg${qs}`
   }
 
-  function downloadSvg(prefix: string, name: string, color?: string, size?: number) {
-    const params = new URLSearchParams({ download: 'true' })
-    if (color && color !== 'currentColor') params.append('color', color)
-    if (size) params.append('size', String(size))
+  function downloadSvg(prefix: string, name: string, color?: string, size?: number, customSvgCode?: string) {
+    if (customSvgCode && typeof customSvgCode === "string" && customSvgCode.includes("<svg") && !customSvgCode.includes("[object Blob]")) {
+      const blob = new Blob([customSvgCode], { type: "image/svg+xml;charset=utf-8" })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = `${prefix}-${name}.svg`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      return
+    }
+
+    const params = new URLSearchParams({ download: "true" })
+    if (color && color !== "currentColor") params.append("color", color)
+    if (size) params.append("size", String(size))
 
     const url = `/api/v1/iconify/${prefix}/${name}/svg?${params.toString()}`
-    const a = document.createElement('a')
+    const a = document.createElement("a")
     a.href = url
     a.download = `${prefix}-${name}.svg`
     document.body.appendChild(a)
